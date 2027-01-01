@@ -26,7 +26,7 @@ main{max-width:1000px;margin:auto;padding:14px 16px 40px;display:grid;gap:14px 3
 header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 h1{font-size:32px;line-height:1.05;margin:0;font-weight:700}h1 span{font-family:var(--kai);margin-right:6px}
 #net{font-size:14px;margin-left:auto}
-#status{font-size:20px;font-weight:700;min-height:30px}
+#status{font-size:20px;font-weight:700;line-height:30px;padding:6px 0;margin-bottom:6px}
 .play{width:100%;max-width:min(560px,calc((100dvh - 190px)*.9));min-width:min(100%,300px);margin-inline:auto}
 .seat{display:flex;align-items:center;gap:10px;min-height:38px}
 .seat i{width:14px;height:14px;border-radius:50%;border:2px solid var(--pale);flex:none}
@@ -38,6 +38,13 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:700}h1 span{font-family:
 #hits{position:absolute;inset:0;display:grid;grid-template:repeat(10,1fr)/repeat(9,1fr)}
 #hits button{background:none;min-height:0;padding:0;border-radius:50%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #hits button:focus-visible{outline-color:#1c49c2;outline-offset:-3px}
+#say{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:88%;padding:10px 18px;border-radius:10px;background:var(--ink);color:#fff;font-size:17px;font-weight:600;line-height:1.3;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s;box-shadow:0 4px 0 #0005}
+#say.on{opacity:1}
+#say.check{background:#d3131a;font-size:30px;padding:14px 28px;border:3px solid #fff}
+#say.check span{font-family:var(--kai);font-size:42px;display:block;line-height:1.1}
+#status.check{background:#fff;color:#b3161b;border-radius:8px;padding:6px 12px}
+.shake{animation:shake .32s}@keyframes shake{20%,60%{transform:translateX(-.09px)}40%,80%{transform:translateX(.09px)}}
+.pulse{animation:pulse 1s ease-in-out infinite}@keyframes pulse{50%{opacity:.25}}
 #pick{position:absolute;inset:0;display:grid;place-items:center;background:#4d0a0ea8;border-radius:6px;padding:16px}
 #pick>div{background:var(--pale);color:var(--ink);border-radius:12px;padding:20px;width:min(100%,340px);display:grid;gap:10px}
 #pick h2{margin:0;font-size:22px;line-height:1.2}
@@ -52,6 +59,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:700}h1 span{font-family:
   <div id="board">
     <svg id="svg" viewBox="0 0 9 10" aria-hidden="true"></svg>
     <div id="hits" role="group" aria-label="Xiangqi board"></div>
+    <div id="say" role="status" aria-live="assertive"></div>
     <div id="pick" hidden><div>
       <h2 id="pickT">Choose your side</h2><p id="pickP"></p>
       <button class="r" id="takeR">Play red (moves first)</button>
@@ -273,6 +281,19 @@ let ac,shown=null;
 function click(){ if(!$('sound').checked||!ac)return;try{const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(110,t+.07);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.13)}catch{} }
 addEventListener('pointerdown',()=>{try{ac=ac||new AudioContext;ac.resume()}catch{}});
 const WORD={r:'Red',b:'Black'};
+let sayT,shake=-1;
+function say(text,zh){ // short message over the river; zh makes it the big check banner
+  const e=$('say');clearTimeout(sayT);e.textContent='';
+  if(zh){const s=document.createElement('span');s.lang='zh';s.textContent=zh;e.append(s)}
+  e.append(text);e.className=zh?'on check':'on';sayT=setTimeout(()=>{e.className=e.className.replace('on','')},zh?1900:2600);
+}
+const hush=()=>{clearTimeout(sayT);$('say').className=''};
+function refuse(i,text){shake=i;render();shake=-1;say(text)}
+function whyStuck(g,i){
+  const n=NAME[g.b[i].toUpperCase()];
+  if(g.check)return`You’re in check, and this ${n} can’t stop it`;
+  return reach(g.b,i).length?`This ${n} can’t move: your general would be in check`:`This ${n} is blocked and can’t move`;
+}
 function render(){
   const s=cur(),g=replay(s.moves),m=mine(),end=g.result||s.over,letters=$('letters').checked;
   const xy=i=>{const v=view(i);return[v%9+.5,(v/9|0)+.5]};
@@ -280,17 +301,21 @@ function render(){
   const goals=sel>=0&&canPlay?legal(g.b,sel):[];
   let k='';
   if(g.last)for(const i of g.last){const[x,y]=xy(i);k+=`<rect x="${x-.47}" y="${y-.47}" width=".94" height=".94" rx=".1" fill="#fff3dc" opacity=".65"/>`}
+  const inDanger=g.check&&s.over===null,king=inDanger?g.b.indexOf(g.turn==='r'?'K':'k'):-1;
+  const attackers=inDanger?g.b.map((p,i)=>i).filter(i=>sideOf(g.b[i])===other(g.turn)&&reach(g.b,i).includes(king)):[];
+  for(const i of attackers){const[a,b]=xy(i),[c,d]=xy(king);k+=`<path d="M${a} ${b}L${c} ${d}" stroke="#e8251a" stroke-width=".13" stroke-linecap="round" stroke-dasharray=".02 .24"/>`}
   $('marks').innerHTML=k;
   let h='';
   g.b.forEach((p,i)=>{if(p==='.')return;const[x,y]=xy(i),red=sideOf(p)==='r',col=red?'#b3161b':'#211712';
-    const danger=g.check&&p===(g.turn==='r'?'K':'k');
-    h+=`<g data-i="${i}" transform="translate(${x} ${y})"><circle cy=".05" r=".43" fill="#8a5a28"/><circle r=".43" fill="${i===sel?'#ffcf5c':'#fff0d2'}" stroke="${danger?'#e8251a':'#b98245'}" stroke-width="${danger?.07:.02}"/><circle r=".35" fill="none" stroke="${col}" stroke-width=".025"/><text text-anchor="middle" y="${letters?.1:.19}" font-family="Kaiti SC,STKaiti,KaiTi,serif" font-weight="700" font-size="${letters?.42:.54}" fill="${col}">${GL[p]}</text>${letters?`<text text-anchor="middle" y=".29" font-family="system-ui,sans-serif" font-weight="700" font-size=".2" fill="${col}">${EN[p.toUpperCase()]}</text>`:''}</g>`});
+    const danger=i===king,hits=attackers.includes(i),dim=g.check&&canPlay&&sideOf(p)===g.turn&&!danger&&!legal(g.b,i).length;
+    h+=`<g data-i="${i}" transform="translate(${x} ${y})"><g${i===shake?' class="shake"':''}${dim?' opacity=".45"':''}>${danger?'<circle class="pulse" r=".5" fill="#e8251a"/>':''}<circle cy=".05" r=".43" fill="#8a5a28"/><circle r=".43" fill="${i===sel?'#ffcf5c':'#fff0d2'}" stroke="${danger||hits?'#e8251a':'#b98245'}" stroke-width="${danger||hits?.08:.02}"/><circle r=".35" fill="none" stroke="${col}" stroke-width=".025"/><text text-anchor="middle" y="${letters?.1:.19}" font-family="Kaiti SC,STKaiti,KaiTi,serif" font-weight="700" font-size="${letters?.42:.54}" fill="${col}">${GL[p]}</text>${letters?`<text text-anchor="middle" y=".29" font-family="system-ui,sans-serif" font-weight="700" font-size=".2" fill="${col}">${EN[p.toUpperCase()]}</text>`:''}</g></g>`});
   for(const i of goals){const[x,y]=xy(i);h+=g.b[i]==='.'?`<circle cx="${x}" cy="${y}" r=".14" fill="#1c49c2"/>`:`<circle cx="${x}" cy="${y}" r=".46" fill="none" stroke="#1c49c2" stroke-width=".07"/>`}
   $('men').innerHTML=h;
   // slide the piece that has just moved
   const tag=(local?'L':'O')+s.moves.length;
   if(shown&&shown.local===local&&s.moves.length===shown.n+1){
-    click();const el=$('men').querySelector(`[data-i="${g.last[1]}"]`),[a,b]=xy(g.last[0]),[c,d]=xy(g.last[1]);
+    click();if(g.check){if(g.result)say('Checkmate','將死');else say(!local&&m===g.turn?'You’re in check!':'Check!','將軍')}else hush();
+    const el=$('men').querySelector(`[data-i="${g.last[1]}"]`),[a,b]=xy(g.last[0]),[c,d]=xy(g.last[1]);
     if(el&&!matchMedia('(prefers-reduced-motion:reduce)').matches){el.parentNode.append(el);const t0=performance.now();
       const step=t=>{const q=Math.min(1,Math.max(0,(t-t0)/180)),e=1-(1-q)**3;el.setAttribute('transform',`translate(${a+(c-a)*e} ${b+(d-b)*e})`);if(q<1&&el.isConnected)requestAnimationFrame(step)};step(t0)}
   }
@@ -299,10 +324,10 @@ function render(){
   // words
   let t;
   if(end)t=end.win?(!local&&m?(end.win===m?'You win':'You lose'):WORD[end.win]+' wins')+' by '+end.why:'Draw by '+end.why;
-  else if(!local&&m)t=g.turn===m?(g.check?'You are in check. Your move':'Your move'):g.check?'Check! Waiting for '+WORD[g.turn].toLowerCase():'Waiting for '+WORD[g.turn].toLowerCase()+' to move';
+  else if(!local&&m)t=g.turn===m?(g.check?'You’re in check! Your move':'Your move'):g.check?'Check! Waiting for '+WORD[g.turn].toLowerCase():'Waiting for '+WORD[g.turn].toLowerCase()+' to move';
   else t=WORD[g.turn]+(g.check?' is in check':' to move');
   if(end?.why==='no legal moves')t=t.replace('by no legal moves','(no legal moves left)');
-  $('status').textContent=t;
+  $('status').textContent=t;$('status').className=g.check&&!end?'check':'';
   document.title=!local&&!end&&m===g.turn?'Your move · Xiangqi':'Xiangqi for two';
   const bottom=flip()?'b':'r';
   for(const[id,c]of[['top',other(bottom)],['bot',bottom]]){const e=$(id);e.className='seat '+c+(!end&&g.turn===c?' on':'');
@@ -338,9 +363,19 @@ function render(){
 $('hits').onclick=e=>{
   const n=e.target.dataset.n;if(n===undefined)return;
   const i=view(+n),s=cur(),g=replay(s.moves),m=mine();
-  if(g.result||s.over||!(local||m===g.turn))return;
-  if(sel>=0&&legal(g.b,sel).includes(i)){const mv=sq(sel)+sq(i);act(s=>{s.moves.push(mv);s.ask=null});return}
-  sel=sideOf(g.b[i])===g.turn&&i!==sel?i:-1;render();
+  if(g.result||s.over)return;
+  const p=g.b[i],owner=sideOf(p);
+  if(!local&&!m){if(owner)say('You’re watching. Tap “Change side” to play');return}
+  if(!local&&m!==g.turn){if(owner)say(`It’s ${WORD[g.turn].toLowerCase()}’s turn. Wait for their move`);return}
+  if(sel>=0&&i!==sel&&owner!==g.turn){
+    if(legal(g.b,sel).includes(i)){const mv=sq(sel)+sq(i);act(s=>{s.moves.push(mv);s.ask=null});return}
+    const keep=sel; // an illegal target: keep the piece selected so its blue dots stay up
+    refuse(keep,reach(g.b,keep).includes(i)?(g.check?'You’d still be in check':'That would put your general in check'):`The ${NAME[g.b[keep].toUpperCase()]} can’t move there. Try a blue dot`);return;
+  }
+  if(!owner)return;
+  if(owner!==g.turn){say(local?`It’s ${WORD[g.turn].toLowerCase()}’s turn`:`You’re playing ${WORD[m].toLowerCase()}`);return}
+  if(i!==sel&&!legal(g.b,i).length){sel=-1;refuse(i,whyStuck(g,i));return}
+  hush();sel=i===sel?-1:i;render();
 };
 const take=c=>act(s=>{if(s.seats[other(c)]===me)s.seats[other(c)]='';s.seats[c]=me});
 $('takeR').onclick=()=>take('r');$('takeB').onclick=()=>take('b');
