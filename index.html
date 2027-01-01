@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Xiangqi for two</title>
-<meta name="claude:search" content="A two-player xiangqi (Chinese chess) board for playing online from separate phones or computers. Each player picks red or black and takes turns on a shared board that updates live, with legal-move checking, takebacks, draws and a move list. It shows a pale wood board on a deep lacquer-red table with round character pieces.">
+<title>Xiangqi, morris and banqi</title>
+<meta name="claude:search" content="A two-player board game table with four games: xiangqi (Chinese chess), jieqi (hidden xiangqi), nine men's morris (mill) and banqi (dark chess, half chess). Two people play online from separate phones or on one screen, and the board turns over to switch games. It checks legal moves and has takebacks, draws and a move list, on a wooden board over a deep lacquer-red table.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 /* Lacquer-red table, boxwood board, one palette in both themes. System fonts only, so it loads anywhere. */
@@ -24,10 +24,10 @@ p{margin:0}
 <style>
 main{max-width:1000px;margin:auto;padding:14px 16px 40px;display:grid;gap:14px 32px;grid-template-columns:minmax(0,1fr)}
 header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-h1{font-size:32px;line-height:1.05;margin:0;font-weight:700}h1 span{font-family:var(--kai);margin-right:6px}
+h1{font-size:clamp(24px,6.4vw,32px);line-height:1.05;margin:0;font-weight:700}h1 span{font-family:var(--kai);margin-right:6px}
 #net{font-size:14px;margin-left:auto}
 #status{font-size:20px;font-weight:700;line-height:30px;padding:6px 0;margin-bottom:6px}
-.play{width:100%;max-width:min(560px,calc((100dvh - 190px)*.9));min-width:min(100%,300px);margin-inline:auto}
+.play{width:100%;max-width:min(560px,calc((100dvh - 250px)*.9));min-width:min(100%,300px);margin-inline:auto}
 .seat{display:flex;align-items:center;gap:10px;min-height:38px}
 .seat i{width:14px;height:14px;border-radius:50%;border:2px solid var(--pale);flex:none}
 .seat.r i{background:var(--red)}.seat.b i{background:var(--ink)}
@@ -35,8 +35,11 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:700}h1 span{font-family:
 .seat span{font-family:var(--kai);font-size:18px;margin-left:auto;letter-spacing:1px;text-align:right}
 #board{position:relative;background:var(--wood);border-radius:6px;box-shadow:0 0 0 6px #b98245,0 12px 0 6px var(--deep);margin:6px 6px 12px}
 #board svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
-#hits{position:absolute;inset:0;display:grid;grid-template:repeat(10,1fr)/repeat(9,1fr)}
-#hits button{background:none;min-height:0;padding:0;border-radius:50%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#board{transition:background .2s}#board[data-g=morris]{background:#6f3b1b}
+#games{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--deep);border-radius:10px;padding:4px;margin-bottom:6px}
+#games button{padding:6px 4px;font-size:16px;background:none}#games button[aria-pressed=true]{background:var(--pale);color:var(--ink);opacity:1}
+#hits{position:absolute;inset:0}
+#hits button{position:absolute;background:none;min-height:0;padding:0;border-radius:50%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #hits button:focus-visible{outline-color:#1c49c2;outline-offset:-3px}
 #say{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:88%;padding:10px 18px;border-radius:10px;background:var(--ink);color:#fff;font-size:17px;font-weight:600;line-height:1.3;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s;box-shadow:0 4px 0 #0005}
 #say.on{opacity:1}
@@ -52,13 +55,14 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:700}h1 span{font-family:
 #pick .plain{background:none;color:var(--ink);text-decoration:underline;padding:4px}
 </style>
 <main>
-<header><h1><span lang="zh">象棋</span>Xiangqi</h1><p id="net" role="status">Connecting…</p></header>
+<header><h1><span lang="zh" id="zh">象棋</span><b id="en">Xiangqi</b></h1><p id="net" role="status">Connecting…</p></header>
 <div class="play">
+  <div id="games" role="group" aria-label="Turn the board over to another game"><button data-g="xiangqi">Xiangqi</button><button data-g="jieqi">Jieqi</button><button data-g="morris">Morris</button><button data-g="banqi">Banqi</button></div>
   <p id="status" role="status" aria-live="polite">Setting the board…</p>
   <div class="seat" id="top"><i></i><b></b><span lang="zh"></span></div>
   <div id="board">
     <svg id="svg" viewBox="0 0 9 10" aria-hidden="true"></svg>
-    <div id="hits" role="group" aria-label="Xiangqi board"></div>
+    <div id="hits" role="group" aria-label="Game board"></div>
     <div id="say" role="status" aria-live="assertive"></div>
     <div id="pick" hidden><div>
       <h2 id="pickT">Choose your side</h2><p id="pickP"></p>
@@ -79,7 +83,7 @@ h3{margin:0;font-size:17px}
 #moves{margin:0;padding:0;list-style:none;max-height:300px;overflow-y:auto;background:var(--deep);border-radius:10px}
 #moves li{display:grid;grid-template-columns:40px 1fr 1fr;padding:5px 12px;font-size:17px}
 #moves li+li{border-top:1px solid #6f1216}#moves small{font-size:14px;opacity:.75}
-#moves:empty::after{content:"Moves appear here once red starts.";display:block;padding:12px;font-size:15px}
+#moves:empty::after{content:"Moves appear here once the game starts.";display:block;padding:12px;font-size:15px}
 .tog{display:flex;gap:10px;align-items:center;min-height:44px}.tog input{width:22px;height:22px;accent-color:var(--gold)}
 summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
 details p{margin-bottom:8px;max-width:65ch}
@@ -96,11 +100,7 @@ details p{margin-bottom:8px;max-width:65ch}
   <label class="tog"><input type="checkbox" id="letters">Show English letters on pieces</label>
   <label class="tog"><input type="checkbox" id="sound" checked>Sound when a piece moves</label>
   <button id="seat">Change side</button>
-  <details><summary>Rules this board uses</summary>
-    <p>Only legal moves are allowed: horses and elephants can be blocked, and the two generals may not face each other on an open file.</p>
-    <p>Checkmate wins. A player with no legal move also loses.</p>
-    <p>When a position comes up a third time the game is drawn, unless one side has been checking on every move. That side loses. Endless chasing isn't judged, so settle that between you.</p>
-  </details>
+  <details><summary>Rules this board uses</summary><div id="rules"></div></details>
 </aside>
 </main>
 <script>
@@ -122,6 +122,8 @@ function reach(b,i){
       for(let y=r+f;y>=0&&y<=9;y+=f){const q=g(y,c);if(q!=='.'){if(q.toUpperCase()==='K')out.push(y*9+c);break}}break;
     case'A':for(const[y,x]of DIAG)if(palace(r+y,c+x))add(r+y,c+x);break;
     case'B':for(const[y,x]of DIAG)if(home(r+2*y)&&g(r+y,c+x)==='.')add(r+2*y,c+2*x);break;
+    case'D':for(const[y,x]of DIAG)add(r+y,c+x);break; // jieqi: a revealed advisor or elephant may go anywhere
+    case'E':for(const[y,x]of DIAG)if(g(r+y,c+x)==='.')add(r+2*y,c+2*x);break;
     case'N':for(const[y,x]of ORTH)if(g(r+y,c+x)==='.')for(const d of[1,-1])add(r+2*y+(y?0:d),c+2*x+(x?0:d));break;
     case'P':add(r+f,c);if(!home(r)){add(r,c+1);add(r,c-1)}break;
     default:{const can=p.toUpperCase()==='C';
@@ -150,22 +152,141 @@ function note(b,i,j){ // traditional notation, e.g. 炮二平五, and its letter
   return{zh:(two?zhPos+GL[p]:GL[p]+num(file(i)))+(dr===0?'平':dr>0?'进':'退')+num(n),
     en:EN[T]+(two?(w===0?'+':w===mates.length-1?'-':w+1):file(i))+(dr===0?'=':dr>0?'+':'-')+n};
 }
-function replay(moves){ // null if any move is illegal
-  let b=setup(),turn='r',check=false,result=null,last=null;const keys=[b.join('')+turn],checks=[],notes=[],caps={r:[],b:[]};
+const QUIET=50;
+function shuffle(a,seed){ // same seed, same shuffle on both phones
+  let s=seed>>>0;a=a.slice();
+  const rand=()=>{s=s+0x6D2B79F5>>>0;let x=Math.imul(s^s>>>15,1|s);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296};
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+  return a;
+}
+// With hidden=true this is jieqi. b holds the real pieces; e holds how each one moves right now:
+// a face-down piece moves like whatever normally starts on its square.
+function xiangqi(moves,seed,hidden){
+  let b=setup(),e=b.slice(),turn='r',check=false,result=null,last=null;const down=Array(90).fill(false);
+  if(hidden)for(const s of'rb'){
+    const at=b.map((p,i)=>i).filter(i=>sideOf(b[i])===s&&b[i].toUpperCase()!=='K'),mix=shuffle(at.map(i=>b[i]),s==='r'?seed:seed^0x5bd1e995);
+    at.forEach((i,n)=>{b[i]=mix[n];down[i]=true})}
+  const real=p=>hidden?({A:'D',a:'d',B:'E',b:'e'})[p]||p:p, plain=p=>({D:'A',d:'a',E:'B',e:'b'})[p]||p;
+  const keyOf=()=>b.map((p,i)=>down[i]?e[i]+'?':p).join('')+turn;
+  const keys=[keyOf()],checks=[],notes=[],caps={r:[],b:[]};
   for(const m of moves){
     if(result||!/^[a-i]\d[a-i]\d$/.test(m))return null;
     const i=at(m),j=at(m.slice(2));
-    if(sideOf(b[i])!==turn||!legal(b,i).includes(j))return null;
-    notes.push(note(b,i,j));if(b[j]!=='.')caps[turn].push(b[j]);
-    b=moved(b,i,j);last=[i,j];turn=other(turn);check=inCheck(b,turn);checks.push(check);
-    const key=b.join('')+turn;keys.push(key);
-    if(!canMove(b,turn))result={win:other(turn),why:check?'checkmate':'no legal moves'};
+    if(sideOf(e[i])!==turn||!legal(e,i).includes(j))return null;
+    const n=note(e.map(plain),i,j);
+    if(down[i]){n.zh+='='+GL[b[i]];n.en+=' ='+EN[b[i].toUpperCase()]}
+    notes.push(n);if(b[j]!=='.')caps[turn].push((down[j]?'?':'')+b[j]);
+    b=moved(b,i,j);e=moved(e,i,j);e[j]=real(b[j]);down[i]=down[j]=false;
+    last=[i,j];turn=other(turn);check=inCheck(e,turn);checks.push(check);
+    const key=keyOf();keys.push(key);
+    if(!canMove(e,turn))result={win:other(turn),why:check?'checkmate':(turn==='r'?'red':'black')+' has no legal move'};
     else if(keys.filter(k=>k===key).length>=3){
       const from=keys.indexOf(key),every=odd=>checks.every((c,n)=>n<from||n%2!==odd||c),R=every(0),B=every(1);
       result=R!==B?{win:R?'b':'r',why:'perpetual check'}:{win:'',why:'repetition'};
     }
   }
-  return{b,turn,check,result,last,notes,caps};
+  const nm=i=>down[i]?'face-down piece':NAME[b[i].toUpperCase()];
+  return{b,down,turn,check,result,last,notes,caps,col:{r:'r',b:'b'},
+    owner:i=>sideOf(b[i]),dests:i=>legal(e,i),hits:i=>reach(e,i),name:nm,as:i=>NAME[plain(e[i]).toUpperCase()],
+    stuck:i=>check?`You’re in check, and this ${nm(i)} can’t stop it`:reach(e,i).length?`This ${nm(i)} can’t move: your general would be in check`:`This ${nm(i)} is blocked and can’t move`,
+    bad:(i,j)=>reach(e,i).includes(j)?(check?'You’d still be in check':'That would put your general in check'):`The ${nm(i)} can’t move there. Try a blue dot`};
+}
+
+/* ---------- nine men's morris: 24 points, moves like "05", "0512", "0512x07" ---------- */
+const PT=[[0,0],[3,0],[6,0],[1,1],[3,1],[5,1],[2,2],[3,2],[4,2],[0,3],[1,3],[2,3],[4,3],[5,3],[6,3],[2,4],[3,4],[4,4],[1,5],[3,5],[5,5],[0,6],[3,6],[6,6]];
+const MILLS=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[12,13,14],[15,16,17],[18,19,20],[21,22,23],[0,9,21],[3,10,18],[6,11,15],[1,4,7],[16,19,22],[8,12,17],[5,13,20],[2,14,23]];
+const NEXT=PT.map((_,i)=>MILLS.flatMap(m=>m.includes(i)?m.filter(j=>Math.abs(m.indexOf(j)-m.indexOf(i))===1):[]));
+const two=n=>String(n).padStart(2,'0'), inMill=(b,i)=>MILLS.some(m=>m.includes(i)&&m.every(j=>b[j]===b[i]));
+const loose=(b,s)=>{const all=b.map((p,i)=>i).filter(i=>b[i]===s),free=all.filter(i=>!inMill(b,i));return free.length?free:all};
+const pname=i=>'abcdefg'[PT[i][0]]+(7-PT[i][1]);
+function morris(moves){
+  let b=Array(24).fill('.'),turn='r',result=null,last=null,quiet=0;const hand={r:9,b:9},seen={},notes=[],caps={r:[],b:[]};
+  const men=s=>b.filter(p=>p===s).length;
+  const dests=i=>{const s=b[i];return hand[s]?[]:men(s)===3?b.map((p,j)=>j).filter(j=>b[j]==='.'):NEXT[i].filter(j=>b[j]==='.')};
+  for(const m of moves){
+    const q=/^(\d\d)(\d\d)?(?:x(\d\d))?$/.exec(m);if(result||!q)return null;
+    const a=+q[1],to=q[2]?+q[2]:a,foe=other(turn);if(a>23||to>23)return null;
+    if(q[2]){if(hand[turn]||b[a]!==turn||!dests(a).includes(to))return null;b[a]='.'}
+    else{if(!hand[turn]||b[a]!=='.')return null;hand[turn]--}
+    b[to]=turn;last=q[2]?[a,to]:[a];quiet=q[2]&&!q[3]?quiet+1:0;
+    if(inMill(b,to)!==!!q[3])return null;
+    if(q[3]){const x=+q[3];if(!loose(b,foe).includes(x))return null;b[x]='.';caps[turn].push(foe)}
+    const n=(q[2]?pname(a)+'-':'')+pname(to)+(q[3]?' x'+pname(+q[3]):'');notes.push({zh:n,en:n});
+    turn=foe;
+    const key=b.join('')+turn+hand.r+hand.b;seen[key]=(seen[key]||0)+1;
+    const W=turn==='r'?'red':'black';
+    if(men(turn)+hand[turn]<3)result={win:other(turn),why:W+' has only two men left'};
+    else if(!hand[turn]&&!b.some((p,i)=>p===turn&&dests(i).length))result={win:other(turn),why:W+' has no legal move'};
+    else if(seen[key]>=3)result={win:'',why:'repetition'};
+    else if(quiet>=QUIET)result={win:'',why:QUIET+' moves with no mill'};
+  }
+  return{b,turn,result,last,notes,caps,hand,col:{r:'r',b:'b'},owner:i=>b[i]==='.'?'':b[i],dests,name:()=>'man',
+    stuck:i=>hand[b[i]]?`Place all your men first. You have ${hand[b[i]]} left`:'This man is blocked and can’t move',
+    bad:()=>'Men slide one step along a line. Try a blue dot'};
+}
+
+/* ---------- banqi: 4 by 8, moves like "05" (turn over) and "0509" ---------- */
+const RANK={K:7,A:6,B:5,R:4,N:3,C:2,P:1};
+const deal=seed=>shuffle([...'KAABBRRNNCCPPPPPkaabbrrnnccppppp'],seed);
+const qname=i=>'abcd'[i%4]+(8-(i/4|0));
+function banqi(moves,seed){
+  const b=deal(seed),down=Array(32).fill(true),col={r:'',b:''},seen={},notes=[],caps={r:[],b:[]};
+  let turn='r',result=null,last=null,quiet=0;
+  const owner=i=>b[i]==='.'||down[i]?'':sideOf(b[i])===col.r?'r':'b';
+  const beats=(a,d)=>{a=a.toUpperCase();d=d.toUpperCase();return a==='K'&&d==='P'?false:a==='P'&&d==='K'?true:RANK[a]>=RANK[d]};
+  const step=(i,[y,x])=>{const c=i%4+x,r=(i/4|0)+y;return c<0||c>3||r<0||r>7?-1:r*4+c};
+  function dests(i){
+    const s=owner(i),out=[];if(!s)return out;
+    const can=b[i].toUpperCase()==='C';
+    for(const d of ORTH){
+      let j=step(i,d);if(j<0)continue;
+      if(b[j]==='.')out.push(j);else if(!can&&owner(j)===other(s)&&beats(b[i],b[j]))out.push(j);
+      if(can){let n=0;for(;j>=0;j=step(j,d))if(b[j]!=='.'){if(n){if(owner(j)===other(s))out.push(j);break}n=1}}
+    }
+    return out;
+  }
+  for(const m of moves){
+    const q=/^(\d\d)(\d\d)?$/.exec(m);if(result||!q||+q[1]>31||+(q[2]||0)>31)return null;
+    const i=+q[1];let n;
+    if(!q[2]){
+      if(!down[i]||b[i]==='.')return null;down[i]=false;last=[i];quiet=0;
+      if(!col.r){const c=sideOf(b[i]);col[turn]=c;col[other(turn)]=other(c)}
+      n={zh:qname(i)+' 翻'+GL[b[i]],en:qname(i)+' ='+EN[b[i].toUpperCase()]};
+    }else{
+      const j=+q[2];if(owner(i)!==turn||!dests(i).includes(j))return null;
+      const x=b[j];if(x!=='.'){caps[turn].push(x);quiet=0}else quiet++;
+      n={zh:GL[b[i]]+' '+qname(i)+(x!=='.'?'x':'-')+qname(j),en:EN[b[i].toUpperCase()]+' '+qname(i)+(x!=='.'?'x':'-')+qname(j)};
+      b[j]=b[i];b[i]='.';down[j]=false;down[i]=false;last=[i,j];
+    }
+    notes.push(n);turn=other(turn);
+    const key=b.map((p,k)=>down[k]?'?':p).join('')+turn;seen[key]=(seen[key]||0)+1;
+    const W=col[turn]==='r'?'red':'black';
+    if(!b.some(p=>p!=='.'&&sideOf(p)===col[turn]))result={win:other(turn),why:W+' has no pieces left'};
+    else if(!down.some((d,k)=>d&&b[k]!=='.')&&!b.some((p,k)=>owner(k)===turn&&dests(k).length))result={win:other(turn),why:W+' has no legal move'};
+    else if(seen[key]>=3)result={win:'',why:'repetition'};
+    else if(quiet>=QUIET)result={win:'',why:QUIET+' moves with no capture'};
+  }
+  const nm=i=>NAME[b[i].toUpperCase()];
+  return{b,down,turn,result,last,notes,caps,col,owner,dests,name:nm,
+    stuck:i=>`This ${nm(i)} can’t move or capture right now`,
+    bad(i,j){
+      const next=ORTH.some(d=>step(i,d)===j);
+      if(owner(j)&&b[i].toUpperCase()==='C')return'A cannon captures by jumping over exactly one piece';
+      if(owner(j)&&next)return b[i].toUpperCase()==='K'?'A general can’t capture a soldier':`The ${nm(j)} outranks your ${nm(i)}`;
+      return'Pieces move one square, not diagonally. Try a blue dot'}};
+}
+
+const GAMES={
+  xiangqi:{zh:'象棋',en:'Xiangqi',xq:true,play:m=>xiangqi(m,0,false),size:1,at:i=>[i%9+.5,(i/9|0)+.5],n:90,rules:['Only legal moves are allowed: horses and elephants can be blocked, and the two generals may not face each other on an open file.','Checkmate wins. A player with no legal move also loses.','When a position comes up a third time the game is drawn, unless one side has been checking on every move. That side loses. Endless chasing isn’t judged, so settle that between you.']},
+  jieqi:{zh:'揭棋',en:'Jieqi',xq:true,play:(m,s)=>xiangqi(m,s,true),size:1,at:i=>[i%9+.5,(i/9|0)+.5],n:90,rules:['Set up like xiangqi, but everything except the generals is shuffled and face down on its own side.','A face-down piece makes its first move like the piece that normally starts on that square. Then it turns over, and from there it moves as what it really is.','Once turned over, advisors and elephants may leave the palace and cross the river. Elephants can still be blocked.','If you capture a face-down piece, only you see what it was. Checkmate wins, and a player with no legal move loses. Repeated positions work as in xiangqi.']},
+  morris:{zh:'九子棋',en:'Morris',play:morris,size:1.1,at:i=>[.9+PT[i][0]*1.2,1.4+PT[i][1]*1.2],n:24,rules:['This is nine men’s morris, also called mill. Take turns placing your nine men on the points. Once all are placed, slide one man along a line to the next point each turn.','Three in a row along a line is a mill. Each time you make one, take one of the other player’s men. Men inside a mill are safe unless there are no others.','With only three men left, yours may jump to any empty point. You lose with two men, or with no legal move.','A position that comes up three times is a draw, and so are 50 moves in a row with no mill.']},
+  banqi:{zh:'暗棋',en:'Banqi',play:banqi,size:1.18,at:i=>[4.5+(i%4-1.5)*1.18,5+((i/4|0)-3.5)*1.18],n:32,rules:['All the pieces start face down. On your turn, turn one over or move one of yours. The first piece turned over sets the first player’s colour.','Pieces move one square up, down or sideways, and capture a neighbour of equal or lower rank: general, advisor, elephant, chariot, horse, cannon, soldier.','A soldier can capture the general, but the general can’t capture a soldier. A cannon captures anything by jumping over exactly one piece, at any distance.','Face-down pieces can’t be captured. You lose with no pieces or no legal move. Three repeats, or 50 moves with no capture or turn-over, is a draw.']}
+};
+const memo=new Map;
+function replay(s){
+  const k=s.game+s.seed+s.moves.join();
+  if(!memo.has(k)){if(memo.size>40)memo.clear();memo.set(k,GAMES[s.game].play(s.moves,s.seed))}
+  return memo.get(k);
 }
 
 /* ---------- shared state ---------- */
@@ -180,21 +301,27 @@ if(!inArtifact){
   if(!/^[a-z0-9]{8,24}$/.test(room)){room=mem.get('room')||rnd(14);history.replaceState(null,'','#'+room)}
   mem.set('room',room);addEventListener('hashchange',()=>location.reload());
 }
-const blank=()=>({rev:0,by:'',moves:[],seats:{r:'',b:''},ask:null,over:null});
+const newSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
+const blank=()=>({rev:0,by:'',game:'xiangqi',seed:0,moves:[],seats:{r:'',b:''},ask:null,over:null,shelf:{}});
 function clean(s){ // anything arriving from outside is checked before it is used
   if(!s||typeof s!=='object'||!Number.isInteger(s.rev)||s.rev<0||!Array.isArray(s.moves)||s.moves.length>800)return null;
   const str=x=>typeof x==='string'?x.slice(0,40):'',S=x=>x==='r'||x==='b';
-  const moves=s.moves.map(String);if(!replay(moves))return null;
-  return{rev:s.rev,by:str(s.by),moves,seats:{r:str(s.seats?.r),b:str(s.seats?.b)},
-    ask:s.ask&&S(s.ask.by)&&['undo','draw','new'].includes(s.ask.type)?{by:s.ask.by,type:s.ask.type}:null,
-    over:s.over&&(S(s.over.win)||s.over.win==='')?{win:s.over.win,why:s.over.win?'resignation':'agreement'}:null};
+  const over=o=>o&&(S(o.win)||o.win==='')?{win:o.win,why:o.win?'resignation':'agreement'}:null;
+  const one=(game,x)=>{ // one game: what was played on it so far
+    if(!x||!Array.isArray(x.moves)||x.moves.length>800)return null;
+    const o={game,seed:Number.isInteger(x.seed)?x.seed:0,moves:x.moves.map(String),over:over(x.over)};return replay(o)?o:null};
+  const game=s.game===undefined?'xiangqi':s.game;if(!Object.hasOwn(GAMES,game))return null;
+  const main=one(game,s);if(!main)return null;
+  const shelf={};for(const k in GAMES)if(k!==game&&s.shelf?.[k]){const o=one(k,s.shelf[k]);if(o)shelf[k]={seed:o.seed,moves:o.moves,over:o.over}}
+  return{rev:s.rev,by:str(s.by),...main,seats:{r:str(s.seats?.r),b:str(s.seats?.b)},shelf,
+    ask:s.ask&&S(s.ask.by)&&['undo','draw','new'].includes(s.ask.type)?{by:s.ask.by,type:s.ask.type}:null};
 }
 const load=k=>{try{return clean(JSON.parse(mem.get(k)))||blank()}catch{return blank()}};
-let online=load('g-'+room),localG=load('local'),local=false,watching=false,ready=false,sel=-1,links=[],sure=null;
+let online=load('g-'+room),localG=load('local'),local=false,watching=false,ready=false,sel=-1,pend=null,links=[],sure=null;
 const cur=()=>local?localG:online;
 const newer=(a,b)=>a.rev-b.rev||(a.by>b.by?1:a.by<b.by?-1:0);
 function act(fn){
-  const s=structuredClone(cur());fn(s);s.rev++;s.by=me;sel=-1;sure=null;
+  const s=structuredClone(cur());fn(s);s.rev++;s.by=me;sel=-1;pend=null;sure=null;
   if(local){localG=s;mem.set('local',JSON.stringify(s))}
   else{online=s;mem.set('g-'+room,JSON.stringify(s));links.forEach(l=>l.send(s))}
   render();
@@ -202,7 +329,7 @@ function act(fn){
 function receive(raw,link){
   const s=clean(raw);if(!s)return;
   const d=newer(s,online);
-  if(d>0){online=s;mem.set('g-'+room,JSON.stringify(s));sel=-1;sure=null;if(!local)render()}
+  if(d>0){online=s;mem.set('g-'+room,JSON.stringify(s));if(!local){sel=-1;pend=null;sure=null;render()}}
   else if(d<0)link.send(online);
 }
 const isReady=()=>{if(!ready){ready=true;render()}};
@@ -263,20 +390,40 @@ function relay(url){
 }
 
 /* ---------- drawing ---------- */
-const NS='http://www.w3.org/2000/svg',L=(a,b,c,d)=>`<path d="M${a+.5} ${b+.5}L${c+.5} ${d+.5}"/>`;
-{let s='<g stroke="#6b3d17" stroke-width=".022" fill="none">';
- for(let r=0;r<10;r++)s+=L(0,r,8,r);
- for(let c=0;c<9;c++)s+=c%8?L(c,0,c,4)+L(c,5,c,9):L(c,0,c,9);
- s+=L(3,0,5,2)+L(5,0,3,2)+L(3,7,5,9)+L(5,7,3,9)+'<rect x=".42" y=".42" width="8.16" height="9.16" stroke-width=".05"/>';
- for(const[c,r]of[[1,2],[7,2],[1,7],[7,7],...[0,2,4,6,8].flatMap(c=>[[c,3],[c,6]])])
-  for(const x of[-1,1])for(const y of[-1,1])if(c+x>=0&&c+x<=8)s+=`<path d="M${c+.5+x*.08} ${r+.5+y*.24}v${-y*.16}h${x*.16}"/>`;
- s+='</g><g font-family="Kaiti SC,STKaiti,KaiTi,serif" font-size=".62" fill="#6b3d17" text-anchor="middle"><text x="2.5" y="5.22" letter-spacing=".5">楚河</text><text x="7" y="5.22" letter-spacing=".5">漢界</text></g><g id="marks"></g><g id="men"></g>';
- $('svg').innerHTML=s;}
-$('hits').innerHTML=Array.from({length:90},(_,n)=>`<button data-n="${n}"></button>`).join('');
-const hit=[...$('hits').children];
-const mine=()=>local?replay(cur().moves).turn:online.seats.r===me&&online.seats.b===me?'r':online.seats.r===me?'r':online.seats.b===me?'b':'';
+const L=(a,b,c,d)=>`<path d="M${a} ${b}L${c} ${d}"/>`;
+const GRID={
+  jieqi:()=>GRID.xiangqi(),
+  xiangqi(){let s='<g stroke="#6b3d17" stroke-width=".022" fill="none">';const l=(a,b,c,d)=>L(a+.5,b+.5,c+.5,d+.5);
+    for(let r=0;r<10;r++)s+=l(0,r,8,r);
+    for(let c=0;c<9;c++)s+=c%8?l(c,0,c,4)+l(c,5,c,9):l(c,0,c,9);
+    s+=l(3,0,5,2)+l(5,0,3,2)+l(3,7,5,9)+l(5,7,3,9)+'<rect x=".42" y=".42" width="8.16" height="9.16" stroke-width=".05"/>';
+    for(const[c,r]of[[1,2],[7,2],[1,7],[7,7],...[0,2,4,6,8].flatMap(c=>[[c,3],[c,6]])])
+      for(const x of[-1,1])for(const y of[-1,1])if(c+x>=0&&c+x<=8)s+=`<path d="M${c+.5+x*.08} ${r+.5+y*.24}v${-y*.16}h${x*.16}"/>`;
+    return s+'</g><g font-family="Kaiti SC,STKaiti,KaiTi,serif" font-size=".62" fill="#6b3d17" text-anchor="middle"><text x="2.5" y="5.22" letter-spacing=".5">楚河</text><text x="7" y="5.22" letter-spacing=".5">漢界</text></g>'},
+  morris(){const P=i=>GAMES.morris.at(i);
+    return'<g stroke="#f3d8a6" stroke-width=".06" stroke-linecap="round">'+MILLS.map(m=>L(...P(m[0]),...P(m[2]))).join('')+'</g>'+PT.map((_,i)=>`<circle cx="${P(i)[0]}" cy="${P(i)[1]}" r=".13" fill="#f3d8a6"/>`).join('')},
+  banqi(){let s='<g fill="#c99a5b"><rect x=".1" y=".28" width="1.9" height="9.44" rx=".15"/><rect x="7" y=".28" width="1.9" height="9.44" rx=".15"/></g><g stroke="#6b3d17" stroke-width=".035">';
+    for(let c=0;c<5;c++)s+=L(2.14+c*1.18,.28,2.14+c*1.18,9.72);for(let r=0;r<9;r++)s+=L(2.14,.28+r*1.18,6.86,.28+r*1.18);return s+'</g>'}
+};
+$('svg').innerHTML='<g id="grid"></g><g id="marks"></g><g id="men"></g>';
+let hit=[],drawn='';
+function lay(game){ // put a different board on the table
+  const G=GAMES[game];drawn=game;$('board').dataset.g=game;$('grid').innerHTML=GRID[game]();
+  $('hits').innerHTML=Array.from({length:G.n},(_,n)=>{const[x,y]=G.at(n),z=G.size;return`<button data-n="${n}" style="left:${(x-z/2)/.09}%;top:${(y-z/2)/.1}%;width:${z/.09}%;height:${z/.1}%"></button>`}).join('');
+  hit=[...$('hits').children];
+  $('zh').textContent=G.zh;$('en').textContent=G.en;$('rules').innerHTML=G.rules.map(x=>`<p>${x}</p>`).join('');
+}
+function disc(p,o={}){ // one piece at 0,0: a xiangqi letter, 'r'/'b' stone (o.stone), or face down (o.down)
+  const red=o.stone?p==='r':sideOf(p)==='r',col=red?'#b3161b':'#211712',edge=o.ring||'#b98245',w=o.ring?.08:.02;
+  if(o.stone)return`<circle cy=".06" r=".43" fill="#0006"/><circle r=".43" fill="${red?'#c9202a':'#1d1614'}" stroke="${o.ring||(o.sel?'#ffcf5c':red?'#f0777a':'#6d5f58')}" stroke-width="${o.ring||o.sel?.09:.03}"/><circle r=".27" fill="none" stroke="${red?'#f0777a':'#6d5f58'}" stroke-width=".035"/>`;
+  if(o.down&&o.side)return`<circle cy=".05" r=".43" fill="#3a1c0c"/><circle r=".43" fill="${red?'#b3161b':'#2b211c'}" stroke="${o.ring||(o.sel?'#ffcf5c':'#d9b27a')}" stroke-width="${o.ring||o.sel?.09:.03}"/><circle r=".3" fill="none" stroke="#e9c48c" stroke-width=".025"/><path d="M0-.17L.17 0 0 .17-.17 0Z" fill="#e9c48c"/>`;
+  if(o.down)return'<circle cy=".05" r=".43" fill="#6b3d17"/><circle r=".43" fill="#a8652c" stroke="#d79a58" stroke-width=".03"/><circle r=".3" fill="none" stroke="#d79a58" stroke-width=".025"/><path d="M0-.17L.17 0 0 .17-.17 0Z" fill="#d79a58"/>';
+  const l=o.letters;
+  return`<circle cy=".05" r=".43" fill="#8a5a28"/><circle r=".43" fill="${o.sel?'#ffcf5c':'#fff0d2'}" stroke="${edge}" stroke-width="${w}"/><circle r=".35" fill="none" stroke="${col}" stroke-width=".025"/><text text-anchor="middle" y="${l?.1:.19}" font-family="Kaiti SC,STKaiti,KaiTi,serif" font-weight="700" font-size="${l?.42:.54}" fill="${col}">${GL[p]}</text>${l?`<text text-anchor="middle" y=".29" font-family="system-ui,sans-serif" font-weight="700" font-size=".2" fill="${col}">${EN[p.toUpperCase()]}</text>`:''}`;
+}
+const mine=()=>local?replay(cur()).turn:online.seats.r===me&&online.seats.b===me?'r':online.seats.r===me?'r':online.seats.b===me?'b':'';
 const flip=()=>!local&&mine()==='b';
-const view=i=>flip()?89-i:i;
+const view=i=>flip()&&GAMES[cur().game].xq?89-i:i;
 let ac,shown=null;
 function click(){ if(!$('sound').checked||!ac)return;try{const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(110,t+.07);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.13)}catch{} }
 addEventListener('pointerdown',()=>{try{ac=ac||new AudioContext;ac.resume()}catch{}});
@@ -289,50 +436,60 @@ function say(text,zh){ // short message over the river; zh makes it the big chec
 }
 const hush=()=>{clearTimeout(sayT);$('say').className=''};
 function refuse(i,text){shake=i;render();shake=-1;say(text)}
-function whyStuck(g,i){
-  const n=NAME[g.b[i].toUpperCase()];
-  if(g.check)return`You’re in check, and this ${n} can’t stop it`;
-  return reach(g.b,i).length?`This ${n} can’t move: your general would be in check`:`This ${n} is blocked and can’t move`;
-}
+const nameOf=(g,c)=>g.col[c]?WORD[g.col[c]]:c==='r'?'First player':'Second player';
 function render(){
-  const s=cur(),g=replay(s.moves),m=mine(),end=g.result||s.over,letters=$('letters').checked;
-  const xy=i=>{const v=view(i);return[v%9+.5,(v/9|0)+.5]};
+  const s=cur(),g=replay(s),G=GAMES[s.game],m=mine(),end=g.result||s.over,letters=$('letters').checked,stone=s.game==='morris',Nm=c=>nameOf(g,c),nm=c=>Nm(c).toLowerCase();
+  const turned=drawn&&drawn!==s.game,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(drawn!==s.game){lay(s.game);hush()}
+  if(turned&&!calm)$('board').animate([{transform:'perspective(900px) rotateY(-90deg)'},{transform:'perspective(900px) rotateY(0)'}],{duration:380,easing:'ease-out'});
+  const xy=i=>G.at(view(i)),scale=s.game==='banqi'?1.18:1;
   const canPlay=!end&&(local||(m&&m===g.turn));
-  const goals=sel>=0&&canPlay?legal(g.b,sel):[];
+  const b=pend?pend.b:g.b;
+  const goals=!canPlay?[]:pend?loose(b,other(g.turn)):sel>=0?g.dests(sel):[];
+  const last=pend?pend.last:g.last;
   let k='';
-  if(g.last)for(const i of g.last){const[x,y]=xy(i);k+=`<rect x="${x-.47}" y="${y-.47}" width=".94" height=".94" rx=".1" fill="#fff3dc" opacity=".65"/>`}
+  if(last)for(const i of last){const[x,y]=xy(i),z=G.size*.94;k+=stone?`<circle cx="${x}" cy="${y}" r=".54" fill="#fff3dc" opacity=".4"/>`:`<rect x="${x-z/2}" y="${y-z/2}" width="${z}" height="${z}" rx=".1" fill="#fff3dc" opacity=".65"/>`}
   const inDanger=g.check&&s.over===null,king=inDanger?g.b.indexOf(g.turn==='r'?'K':'k'):-1;
-  const attackers=inDanger?g.b.map((p,i)=>i).filter(i=>sideOf(g.b[i])===other(g.turn)&&reach(g.b,i).includes(king)):[];
+  const attackers=inDanger?g.b.map((p,i)=>i).filter(i=>g.owner(i)===other(g.turn)&&g.hits(i).includes(king)):[];
   for(const i of attackers){const[a,b]=xy(i),[c,d]=xy(king);k+=`<path d="M${a} ${b}L${c} ${d}" stroke="#e8251a" stroke-width=".13" stroke-linecap="round" stroke-dasharray=".02 .24"/>`}
   $('marks').innerHTML=k;
   let h='';
-  g.b.forEach((p,i)=>{if(p==='.')return;const[x,y]=xy(i),red=sideOf(p)==='r',col=red?'#b3161b':'#211712';
-    const danger=i===king,hits=attackers.includes(i),dim=g.check&&canPlay&&sideOf(p)===g.turn&&!danger&&!legal(g.b,i).length;
-    h+=`<g data-i="${i}" transform="translate(${x} ${y})"><g${i===shake?' class="shake"':''}${dim?' opacity=".45"':''}>${danger?'<circle class="pulse" r=".5" fill="#e8251a"/>':''}<circle cy=".05" r=".43" fill="#8a5a28"/><circle r=".43" fill="${i===sel?'#ffcf5c':'#fff0d2'}" stroke="${danger||hits?'#e8251a':'#b98245'}" stroke-width="${danger||hits?.08:.02}"/><circle r=".35" fill="none" stroke="${col}" stroke-width=".025"/><text text-anchor="middle" y="${letters?.1:.19}" font-family="Kaiti SC,STKaiti,KaiTi,serif" font-weight="700" font-size="${letters?.42:.54}" fill="${col}">${GL[p]}</text>${letters?`<text text-anchor="middle" y=".29" font-family="system-ui,sans-serif" font-weight="700" font-size=".2" fill="${col}">${EN[p.toUpperCase()]}</text>`:''}</g></g>`});
-  for(const i of goals){const[x,y]=xy(i);h+=g.b[i]==='.'?`<circle cx="${x}" cy="${y}" r=".14" fill="#1c49c2"/>`:`<circle cx="${x}" cy="${y}" r=".46" fill="none" stroke="#1c49c2" stroke-width=".07"/>`}
+  const bottom=flip()?'b':'r';
+  b.forEach((p,i)=>{if(p==='.')return;const[x,y]=xy(i);
+    const danger=i===king,hits=attackers.includes(i),dim=g.check&&canPlay&&g.owner(i)===g.turn&&!danger&&!g.dests(i).length;
+    h+=`<g data-i="${i}" transform="translate(${x} ${y})"><g${i===shake?' class="shake"':''}${dim?' opacity=".45"':''}>${danger?'<circle class="pulse" r=".5" fill="#e8251a"/>':''}<g transform="scale(${scale})">${disc(p,{stone,side:G.xq,down:g.down?.[i],sel:i===sel,ring:danger||hits?'#e8251a':'',letters})}</g></g></g>`});
+  const small=(p,x,y)=>`<g transform="translate(${x} ${y}) scale(.84)">${disc(p,{stone,letters})}</g>`;
+  if(s.game==='banqi')for(const[c,x0]of[[other(bottom),.58],[bottom,7.48]])g.caps[c].forEach((p,n)=>{h+=small(p,x0+(n%2)*.9,.85+(n>>1)*1.18)});
+  if(stone)for(const[c,y]of[[other(bottom),.55],[bottom,9.45]])for(let n=0,N=g.hand[c]-(pend&&!pend.from&&c===g.turn?1:0);n<N;n++)h+=small(c,1.1+n*.85,y);
+  for(const i of goals){const[x,y]=xy(i),col=pend?'#ffcf5c':stone?'#5fa0ff':'#1c49c2';h+=b[i]==='.'?`<circle cx="${x}" cy="${y}" r=".16" fill="${col}"/>`:`<circle ${pend?'class="pulse" ':''}cx="${x}" cy="${y}" r="${.47*scale}" fill="none" stroke="${col}" stroke-width=".09"/>`}
   $('men').innerHTML=h;
-  // slide the piece that has just moved
-  const tag=(local?'L':'O')+s.moves.length;
-  if(shown&&shown.local===local&&s.moves.length===shown.n+1){
-    click();if(g.check){if(g.result)say('Checkmate','將死');else say(!local&&m===g.turn?'You’re in check!':'Check!','將軍')}else hush();
-    const el=$('men').querySelector(`[data-i="${g.last[1]}"]`),[a,b]=xy(g.last[0]),[c,d]=xy(g.last[1]);
-    if(el&&!matchMedia('(prefers-reduced-motion:reduce)').matches){el.parentNode.append(el);const t0=performance.now();
-      const step=t=>{const q=Math.min(1,Math.max(0,(t-t0)/180)),e=1-(1-q)**3;el.setAttribute('transform',`translate(${a+(c-a)*e} ${b+(d-b)*e})`);if(q<1&&el.isConnected)requestAnimationFrame(step)};step(t0)}
+  // announce and slide the piece that has just moved
+  if(shown&&shown.local===local&&shown.game===s.game&&s.moves.length===shown.n+1){
+    click();
+    if(g.check){if(g.result)say('Checkmate','將死');else say(!local&&m===g.turn?'You’re in check!':'Check!','將軍')}
+    else if(stone&&s.moves.at(-1).includes('x')&&!local&&m===g.turn)say(`${Nm(other(m))} made a mill and took one of your men`);
+    else if(s.game==='banqi'&&s.moves.length===1)say(!local&&m?`You’re playing ${nm(m)}`:`First player is ${nm('r')}`);
+    else hush();
+    if(g.last.length===2&&!calm&&!(shown.pend)){
+      const el=$('men').querySelector(`[data-i="${g.last[1]}"]`),[a,b]=xy(g.last[0]),[c,d]=xy(g.last[1]);
+      if(el){el.parentNode.append(el);const t0=performance.now();
+        const step=t=>{const q=Math.min(1,Math.max(0,(t-t0)/180)),e=1-(1-q)**3;el.setAttribute('transform',`translate(${a+(c-a)*e} ${b+(d-b)*e})`);if(q<1&&el.isConnected)requestAnimationFrame(step)};step(t0)}}
   }
-  shown={local,n:s.moves.length};
-  hit.forEach((e,n)=>{const i=view(n),p=g.b[i];e.setAttribute('aria-label',sq(i)+', '+(p==='.'?'empty':WORD[sideOf(p)].toLowerCase()+' '+NAME[p.toUpperCase()])+(goals.includes(i)?', can move here':'')+(i===sel?', selected':''))});
+  shown={local,game:s.game,n:s.moves.length,pend:!!pend};
+  hit.forEach((e,n)=>{const i=view(n),p=b[i],w=G.xq?sq(i):stone?pname(i):qname(i);e.setAttribute('aria-label',w+', '+(p==='.'?'empty':g.down?.[i]?(G.xq?WORD[sideOf(p)].toLowerCase()+' ':'')+'face down':stone?WORD[p].toLowerCase()+' man':WORD[sideOf(p)].toLowerCase()+' '+NAME[p.toUpperCase()])+(goals.includes(i)?pend?', can be taken':', can move here':'')+(i===sel?', selected':''))});
   // words
   let t;
-  if(end)t=end.win?(!local&&m?(end.win===m?'You win':'You lose'):WORD[end.win]+' wins')+' by '+end.why:'Draw by '+end.why;
-  else if(!local&&m)t=g.turn===m?(g.check?'You’re in check! Your move':'Your move'):g.check?'Check! Waiting for '+WORD[g.turn].toLowerCase():'Waiting for '+WORD[g.turn].toLowerCase()+' to move';
-  else t=WORD[g.turn]+(g.check?' is in check':' to move');
-  if(end?.why==='no legal moves')t=t.replace('by no legal moves','(no legal moves left)');
+  const BY=['checkmate','resignation','agreement','repetition','perpetual check'];
+  if(end){const why=BY.includes(end.why)?' by '+end.why:' ('+end.why+')';t=(end.win?!local&&m?end.win===m?'You win':'You lose':Nm(end.win)+' wins':'Draw')+why}
+  else if(pend)t='Mill! Take one of '+nm(other(g.turn))+'’s men';
+  else if(sel>=0&&canPlay&&G.xq&&g.down[sel])t='Moves like a'+(/^[ae]/.test(g.as(sel))?'n ':' ')+g.as(sel)+', then turns over';
+  else if(!local&&m)t=g.turn===m?(g.check?'You’re in check! Your move':stone&&g.hand[m]?'Your move: place a man':'Your move'):g.check?'Check! Waiting for '+nm(g.turn):'Waiting for '+nm(g.turn);
+  else t=Nm(g.turn)+(g.check?' is in check':' to move');
   $('status').textContent=t;$('status').className=g.check&&!end?'check':'';
-  document.title=!local&&!end&&m===g.turn?'Your move · Xiangqi':'Xiangqi for two';
-  const bottom=flip()?'b':'r';
-  for(const[id,c]of[['top',other(bottom)],['bot',bottom]]){const e=$(id);e.className='seat '+c+(!end&&g.turn===c?' on':'');
-    e.children[1].textContent=WORD[c]+(local?'':c===m?' (you)':s.seats[c]?'':' (not joined yet)');
-    e.children[2].textContent=g.caps[c].map(p=>GL[p]).join('');e.children[2].setAttribute('aria-label','Captured: '+(g.caps[c].map(p=>NAME[p.toUpperCase()]).join(', ')||'none'))}
+  document.title=!local&&!end&&m===g.turn?'Your move · '+G.en:G.en;
+  for(const[id,c]of[['top',other(bottom)],['bot',bottom]]){const e=$(id);e.className='seat '+(g.col[c]||'')+(!end&&g.turn===c?' on':'');
+    e.children[1].textContent=Nm(c)+(local?'':c===m?' (you)':s.seats[c]?'':' (not joined yet)');
+    e.children[2].textContent=G.xq?g.caps[c].map(p=>p[0]!=='?'?GL[p]:c===m&&!local?GL[p[1]]:'暗').join(''):g.caps[c].length?g.caps[c].length+' taken':'';e.children[2].style.fontFamily=G.xq?'':'inherit'}
   const rows=[];for(let n=0;n<g.notes.length;n+=2)rows.push(g.notes.slice(n,n+2));
   const N=x=>x?(letters?x.en:x.zh):'';
   $('moves').innerHTML=rows.map((r,n)=>`<li><small>${n+1}</small><span>${N(r[0])}</span><span>${N(r[1])}</span></li>`).join('');
@@ -340,15 +497,16 @@ function render(){
   // panels
   const both=s.seats.r&&s.seats.b;
   $('pick').hidden=local||!!m||watching||!ready;
-  $('pickP').textContent=both?'Both seats are taken. If you changed phone or browser, take your side back here.':s.seats.r||s.seats.b?WORD[s.seats.r?'r':'b']+' is already taken, so '+WORD[s.seats.r?'b':'r'].toLowerCase()+' is yours.':'The other player gets the other colour.';
-  $('takeR').textContent=s.seats.r?'Take over red':'Play red (moves first)';$('takeB').textContent=s.seats.b?'Take over black':'Play black';
+  $('pickP').textContent=both?'Both seats are taken. If you changed phone or browser, take your side back here.':s.seats.r||s.seats.b?Nm(s.seats.r?'r':'b')+' is already taken, so you’ll be '+nm(s.seats.r?'b':'r')+'.':s.game==='banqi'?'The first piece turned over decides who is red and who is black.':'The other player gets the other colour.';
+  $('takeR').textContent=s.seats.r?'Take over from '+nm('r'):s.game==='banqi'&&!g.col.r?'Go first':`Play ${nm('r')} (moves first)`;$('takeB').textContent=s.seats.b?'Take over from '+nm('b'):s.game==='banqi'&&!g.col.r?'Go second':'Play '+nm('b');
+  for(const x of $('games').children){x.setAttribute('aria-pressed',x.dataset.g===s.game);x.disabled=!ready&&!local||!local&&!m&&!!both}
   $('invite').hidden=local||!m||!!both;
   $('invP').textContent=inArtifact?'Share this page from its Share menu and invite them as an Editor. They sign in to Claude, open it and pick the other side.':'Send them this link. They open it and pick the other side, with no sign-in.';
   $('link').hidden=$('copy').hidden=inArtifact;$('link').value=inArtifact?'':location.href;
   const a=s.ask,mineAsk=a&&a.by===m;
   $('ask').hidden=local||!a||!m;
   if(a){const w={undo:'take back their last move',draw:'agree a draw',new:'start a new game'}[a.type];
-    $('askP').textContent=mineAsk?'Waiting for an answer to your request to '+w.replace('their','your')+'.':WORD[a.by]+' would like to '+w+'.';
+    $('askP').textContent=mineAsk?'Waiting for an answer to your request to '+w.replace('their','your')+'.':Nm(a.by)+' would like to '+w+'.';
     $('yes').hidden=mineAsk;$('no').textContent=mineAsk?'Cancel request':'Decline'}
   const seated=local||!!m,hasMine=local?s.moves.length>0:s.moves.length>(m==='b'?1:0);
   $('undo').hidden=!seated||!!end;$('undo').disabled=!hasMine||!!a;
@@ -362,33 +520,45 @@ function render(){
 /* ---------- actions ---------- */
 $('hits').onclick=e=>{
   const n=e.target.dataset.n;if(n===undefined)return;
-  const i=view(+n),s=cur(),g=replay(s.moves),m=mine();
+  const i=view(+n),s=cur(),g=replay(s),m=mine();
   if(g.result||s.over)return;
-  const p=g.b[i],owner=sideOf(p);
-  if(!local&&!m){if(owner)say('You’re watching. Tap “Change side” to play');return}
-  if(!local&&m!==g.turn){if(owner)say(`It’s ${WORD[g.turn].toLowerCase()}’s turn. Wait for their move`);return}
+  const owner=g.owner(i),nm=c=>nameOf(g,c).toLowerCase(),shut=g.down?.[i],push=mv=>act(s=>{s.moves.push(mv);s.ask=null});
+  if(!local&&!m){if(g.b[i]!=='.')say('You’re watching. Tap “Change side” to play');return}
+  if(!local&&m!==g.turn){if(g.b[i]!=='.'||s.game==='morris')say(`It’s ${nm(g.turn)}’s turn. Wait for their move`);return}
+  const tryMan=(from,to)=>{ // morris: a move that makes a mill waits for the man to take
+    const mv=(from===null?'':two(from))+two(to),b=g.b.slice();if(from!==null)b[from]='.';b[to]=g.turn;
+    if(!inMill(b,to))return push(mv);
+    pend={mv,b,from:from!==null,to,last:from===null?[to]:[from,to]};sel=-1;click();render();say('Mill! Tap a man to take')};
+  if(pend){
+    if(loose(pend.b,other(g.turn)).includes(i))return push(pend.mv+'x'+two(i));
+    if(i===pend.to){pend=null;hush();render();return}
+    say(pend.b[i]===other(g.turn)?'That man is safe inside a mill. Take a marked one':'Take one of the marked men, or tap your own man to undo');return;
+  }
+  if(s.game==='morris'&&g.hand[g.turn]&&g.b[i]==='.')return tryMan(null,i);
+  if(shut&&s.game==='banqi'){if(sel>=0){sel=-1;render();say('Face-down pieces can’t be captured. Tap again to turn it over');return}return push(two(i))}
   if(sel>=0&&i!==sel&&owner!==g.turn){
-    if(legal(g.b,sel).includes(i)){const mv=sq(sel)+sq(i);act(s=>{s.moves.push(mv);s.ask=null});return}
-    const keep=sel; // an illegal target: keep the piece selected so its blue dots stay up
-    refuse(keep,reach(g.b,keep).includes(i)?(g.check?'You’d still be in check':'That would put your general in check'):`The ${NAME[g.b[keep].toUpperCase()]} can’t move there. Try a blue dot`);return;
+    if(g.dests(sel).includes(i))return s.game==='morris'?tryMan(sel,i):push(GAMES[s.game].xq?sq(sel)+sq(i):two(sel)+two(i));
+    refuse(sel,g.bad(sel,i));return; // keep it selected so its blue dots stay up
   }
   if(!owner)return;
-  if(owner!==g.turn){say(local?`It’s ${WORD[g.turn].toLowerCase()}’s turn`:`You’re playing ${WORD[m].toLowerCase()}`);return}
-  if(i!==sel&&!legal(g.b,i).length){sel=-1;refuse(i,whyStuck(g,i));return}
+  if(owner!==g.turn){say(local?`It’s ${nm(g.turn)}’s turn`:`You’re playing ${nm(m)}`);return}
+  if(i!==sel&&!g.dests(i).length){sel=-1;refuse(i,g.stuck(i));return}
   hush();sel=i===sel?-1:i;render();
 };
+$('games').onclick=e=>{const to=e.target.dataset.g;if(!to||to===cur().game)return;
+  act(s=>{s.shelf[s.game]={seed:s.seed,moves:s.moves,over:s.over};const k=s.shelf[to]||{seed:newSeed(),moves:[],over:null};delete s.shelf[to];Object.assign(s,k,{game:to,ask:null})})};
 const take=c=>act(s=>{if(s.seats[other(c)]===me)s.seats[other(c)]='';s.seats[c]=me});
 $('takeR').onclick=()=>take('r');$('takeB').onclick=()=>take('b');
 $('watch').onclick=()=>{watching=true;render()};
-$('goLocal').onclick=()=>{local=true;sel=-1;render()};
-$('back').onclick=()=>{local=false;sel=-1;render()};
+$('goLocal').onclick=()=>{local=true;sel=-1;pend=null;render()};
+$('back').onclick=()=>{local=false;sel=-1;pend=null;render()};
 $('seat').onclick=()=>{watching=false;const m=mine();if(m)act(s=>{s.seats[m]='';if(s.ask?.by===m)s.ask=null});else render()};
-const fresh=s=>{s.moves=[];s.ask=null;s.over=null};
-const rewind=(s,who)=>{s.moves.length-=replay(s.moves).turn===who?2:1;s.ask=null};
+const fresh=s=>{s.moves=[];s.seed=newSeed();s.ask=null;s.over=null};
+const rewind=(s,who)=>{s.moves.length-=replay(s).turn===who?2:1;s.ask=null};
 $('undo').onclick=()=>local?act(s=>{s.moves.pop()}):act(s=>{s.ask={by:mine(),type:'undo'}});
 $('draw').onclick=()=>act(s=>{s.ask={by:mine(),type:'draw'}});
 $('resign').onclick=()=>{if(sure!=='resign'){sure='resign';render();return}const m=mine();act(s=>{s.over={win:other(m),why:'resignation'};s.ask=null})};
-$('again').onclick=()=>{const s=cur();if(local||s.over||replay(s.moves).result)act(fresh);else act(s=>{s.ask={by:mine(),type:'new'}})};
+$('again').onclick=()=>{const s=cur();if(local||s.over||replay(s).result)act(fresh);else act(s=>{s.ask={by:mine(),type:'new'}})};
 $('no').onclick=()=>act(s=>{s.ask=null});
 $('yes').onclick=()=>{const a=online.ask;if(!a)return;act(s=>{if(a.type==='undo')rewind(s,a.by);else if(a.type==='new')fresh(s);else{s.over={win:'',why:'agreement'};s.ask=null}})};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('link').value);$('copy').textContent='Copied'}catch{$('link').focus();$('link').select();$('copy').textContent='Press and hold the link to copy'}setTimeout(()=>{$('copy').textContent='Copy link'},2500)};
